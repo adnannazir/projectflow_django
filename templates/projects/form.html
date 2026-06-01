@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — ProjectFlow{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-6">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ field.label }}</label>
+        {% if field.name == 'members' %}
+          <div class="space-y-1 max-h-40 overflow-y-auto border border-gray-300 dark:border-gray-600 rounded-lg p-3 bg-gray-50 dark:bg-gray-700">
+            {% for choice in field %}
+            <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer hover:text-purple-600 dark:hover:text-purple-400">
+              {{ choice.tag }}
+              <span>{{ choice.choice_label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        {% elif field.field.widget.input_type == 'select' %}
+          <div class="relative">
+            {{ field }}
+          </div>
+        {% else %}
+          {{ field }}
+        {% endif %}
+        {% if field.errors %}
+        <p class="mt-1 text-xs text-red-600">{{ field.errors|join:", " }}</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+
+      <div class="flex items-center gap-3 mt-6">
+        <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors">
+          {% if project %}Save Changes{% else %}Create Project{% endif %}
+        </button>
+        <a href="{% if project %}{% url 'project_detail' project.pk %}{% else %}{% url 'project_list' %}{% endif %}"
+           class="px-5 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors">
+          Cancel
+        </a>
+        {% if project %}
+        <a href="{% url 'project_delete' project.pk %}" class="ml-auto px-5 py-2 text-sm font-medium text-red-600 hover:text-red-700 hover:underline">
+          Delete Project
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+  form input[type="text"], form input[type="date"], form textarea, form select {
+    @apply w-full px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-500;
+  }
+</style>
+<style>
+  input[type="text"], input[type="date"], textarea, select:not(.kanban-select) {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    background-color: white;
+    color: #1f2937;
+    outline: none;
+  }
+  .dark input[type="text"], .dark input[type="date"], .dark textarea, .dark select {
+    background-color: #374151;
+    border-color: #4b5563;
+    color: #f3f4f6;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124,58,237,0.2); }
+</style>
+{% endblock %}

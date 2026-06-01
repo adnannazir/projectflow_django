@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load project_tags %}
+{% block title %}{{ project.name }} — ProjectFlow{% endblock %}
+{% block page_title %}{{ project.name }}{% endblock %}
+
+{% block content %}
+<!-- Project Header -->
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 p-5 mb-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap mb-1">
+        <span class="px-2 py-0.5 text-xs rounded-full font-medium
+          {% if project.status == 'active' %}bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300
+          {% elif project.status == 'completed' %}bg-blue-100 text-blue-700
+          {% elif project.status == 'on_hold' %}bg-yellow-100 text-yellow-700
+          {% else %}bg-gray-100 text-gray-600{% endif %}">
+          {{ project.get_status_display }}
+        </span>
+        <span class="px-2 py-0.5 text-xs rounded-full font-medium
+          {% if project.priority == 'critical' %}bg-red-100 text-red-700
+          {% elif project.priority == 'high' %}bg-orange-100 text-orange-700
+          {% elif project.priority == 'medium' %}bg-yellow-100 text-yellow-700
+          {% else %}bg-gray-100 text-gray-600{% endif %}">
+          {{ project.priority|capfirst }} Priority
+        </span>
+        {% if project.is_overdue %}<span class="px-2 py-0.5 text-xs rounded-full bg-red-100 text-red-700 font-medium"><i class="fas fa-clock mr-1"></i>Overdue</span>{% endif %}
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400">{{ project.description|default:"No description provided." }}</p>
+      <div class="flex items-center gap-4 mt-2 text-xs text-gray-500 dark:text-gray-400">
+        <span><i class="fas fa-user mr-1"></i>Owner: {{ project.owner.username }}</span>
+        {% if project.due_date %}<span><i class="fas fa-calendar mr-1"></i>Due: {{ project.due_date }}</span>{% endif %}
+        <span><i class="fas fa-users mr-1"></i>{{ project.members.count|add:1 }} members</span>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <!-- Progress badge -->
+      <div class="text-center px-3 py-2 bg-purple-50 dark:bg-purple-900 rounded-lg">
+        <p class="text-2xl font-bold text-purple-600 dark:text-purple-300">{{ project.progress }}%</p>
+        <p class="text-xs text-purple-500 dark:text-purple-400">Complete</p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <a href="{% url 'task_create' project.pk %}" class="flex items-center px-3 py-1.5 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors">
+          <i class="fas fa-plus mr-1.5 text-xs"></i> Add Task
+        </a>
+        {% if project.owner == request.user %}
+        <a href="{% url 'project_edit' project.pk %}" class="flex items-center px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors">
+          <i class="fas fa-cog mr-1.5 text-xs"></i> Settings
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Overall Progress bar -->
+  <div class="mt-4">
+    <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+      <div class="bg-purple-500 h-2 rounded-full progress-bar" style="width: {{ project.progress }}%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Kanban Board -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+  {% for status_key, status_label, col_color in status_columns %}
+  <div class="flex flex-col">
+    <!-- Column Header -->
+    <div class="flex items-center justify-between px-3 py-2 rounded-t-lg {{ col_color }}">
+      <div class="flex items-center gap-2">
+        <h3 class="text-sm font-semibold">{{ status_label }}</h3>
+        <span class="text-xs px-1.5 py-0.5 bg-white bg-opacity-50 rounded-full font-bold">{{ tasks_by_status|get_item:status_key|length }}</span>
+      </div>
+    </div>
+    <!-- Task Cards -->
+    <div class="flex-1 bg-gray-100 dark:bg-gray-700 rounded-b-lg p-2 space-y-2 min-h-32">
+      {% for task in tasks_by_status|get_item:status_key %}
+      <div class="bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm border border-gray-100 dark:border-gray-600 hover:shadow-md transition-shadow">
+        <div class="flex items-start justify-between gap-2">
+          <a href="{% url 'task_detail' task.pk %}" class="text-sm font-medium text-gray-800 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400 leading-snug flex-1">{{ task.title }}</a>
+          <span class="flex-shrink-0 w-2 h-2 rounded-full mt-1
+            {% if task.priority == 'high' %}bg-red-500{% elif task.priority == 'medium' %}bg-yellow-500{% else %}bg-gray-300{% endif %}"></span>
+        </div>
+        {% if task.description %}
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">{{ task.description }}</p>
+        {% endif %}
+        <div class="flex items-center justify-between mt-2">
+          <div class="flex items-center gap-2">
+            {% if task.assignee %}
+            <div class="w-5 h-5 rounded-full bg-purple-400 flex items-center justify-center text-white text-xs font-bold" title="{{ task.assignee.username }}">{{ task.assignee.username|first|upper }}</div>
+            {% endif %}
+            {% if task.due_date %}
+            <span class="text-xs {% if task.is_overdue %}text-red-500{% else %}text-gray-400{% endif %}">
+              <i class="fas fa-calendar text-xs mr-0.5"></i>{{ task.due_date }}
+            </span>
+            {% endif %}
+          </div>
+          <!-- Quick status update -->
+          <form method="post" action="{% url 'task_update_status' task.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'project_detail' project.pk %}">
+            <select name="status" onchange="this.form.submit()" class="text-xs border-0 bg-transparent text-gray-400 hover:text-purple-600 cursor-pointer focus:outline-none">
+              <option value="todo" {% if task.status == 'todo' %}selected{% endif %}>To Do</option>
+              <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+              <option value="review" {% if task.status == 'review' %}selected{% endif %}>Review</option>
+              <option value="done" {% if task.status == 'done' %}selected{% endif %}>Done</option>
+            </select>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-6 text-xs text-gray-400 dark:text-gray-500">
+        <i class="fas fa-inbox text-2xl mb-2 block opacity-50"></i> No tasks
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

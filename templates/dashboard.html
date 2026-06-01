@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — ProjectFlow{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Projects</p>
+        <p class="text-3xl font-bold text-gray-800 dark:text-gray-100 mt-1">{{ stats.total_projects }}</p>
+      </div>
+      <div class="p-3 bg-purple-100 dark:bg-purple-900 rounded-xl">
+        <i class="fas fa-folder-open text-purple-600 dark:text-purple-300 text-xl"></i>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Active Projects</p>
+        <p class="text-3xl font-bold text-gray-800 dark:text-gray-100 mt-1">{{ stats.active_projects }}</p>
+      </div>
+      <div class="p-3 bg-green-100 dark:bg-green-900 rounded-xl">
+        <i class="fas fa-rocket text-green-600 dark:text-green-300 text-xl"></i>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Open Tasks</p>
+        <p class="text-3xl font-bold text-gray-800 dark:text-gray-100 mt-1">{{ stats.my_tasks }}</p>
+      </div>
+      <div class="p-3 bg-blue-100 dark:bg-blue-900 rounded-xl">
+        <i class="fas fa-tasks text-blue-600 dark:text-blue-300 text-xl"></i>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+    <div class="flex items-center justify-between">
+      <div>
+        <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Overdue Tasks</p>
+        <p class="text-3xl font-bold {% if stats.overdue_tasks > 0 %}text-red-600{% else %}text-gray-800 dark:text-gray-100{% endif %} mt-1">{{ stats.overdue_tasks }}</p>
+      </div>
+      <div class="p-3 bg-red-100 dark:bg-red-900 rounded-xl">
+        <i class="fas fa-exclamation-triangle text-red-600 dark:text-red-300 text-xl"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <!-- Task Status Chart -->
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+    <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200 mb-4">Task Status Overview</h2>
+    <div class="relative" style="height:220px">
+      <canvas id="taskChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Recent Projects -->
+  <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Recent Projects</h2>
+      <a href="{% url 'project_create' %}" class="text-sm text-purple-600 hover:text-purple-700 dark:text-purple-400 font-medium">+ New</a>
+    </div>
+    {% if recent_projects %}
+    <div class="space-y-3">
+      {% for project in recent_projects %}
+      <a href="{% url 'project_detail' project.pk %}" class="flex items-center p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors group">
+        <div class="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center mr-3
+          {% if project.status == 'active' %}bg-green-100 dark:bg-green-900{% elif project.status == 'completed' %}bg-blue-100 dark:bg-blue-900{% elif project.status == 'on_hold' %}bg-yellow-100 dark:bg-yellow-900{% else %}bg-gray-100 dark:bg-gray-700{% endif %}">
+          <i class="fas fa-folder text-sm
+            {% if project.status == 'active' %}text-green-600{% elif project.status == 'completed' %}text-blue-600{% elif project.status == 'on_hold' %}text-yellow-600{% else %}text-gray-500{% endif %}"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium text-gray-800 dark:text-gray-200 group-hover:text-purple-600 dark:group-hover:text-purple-400 truncate">{{ project.name }}</p>
+          <div class="flex items-center space-x-2 mt-1">
+            <div class="flex-1 bg-gray-200 dark:bg-gray-600 rounded-full h-1.5">
+              <div class="bg-purple-500 h-1.5 rounded-full progress-bar" style="width: {{ project.progress }}%"></div>
+            </div>
+            <span class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">{{ project.progress }}%</span>
+          </div>
+        </div>
+        <div class="ml-3 flex-shrink-0">
+          <span class="text-xs px-2 py-1 rounded-full font-medium
+            {% if project.priority == 'critical' %}bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300
+            {% elif project.priority == 'high' %}bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300
+            {% elif project.priority == 'medium' %}bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300
+            {% else %}bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400{% endif %}">
+            {{ project.priority|capfirst }}
+          </span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-8">
+      <i class="fas fa-folder-open text-gray-300 dark:text-gray-600 text-4xl mb-3"></i>
+      <p class="text-gray-500 dark:text-gray-400 text-sm">No projects yet.</p>
+      <a href="{% url 'project_create' %}" class="mt-3 inline-block text-sm text-purple-600 hover:underline">Create your first project</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- My Upcoming Tasks -->
+<div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-5 border border-gray-100 dark:border-gray-700">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">My Upcoming Tasks</h2>
+    <a href="{% url 'my_tasks' %}" class="text-sm text-purple-600 hover:text-purple-700 dark:text-purple-400 font-medium">View all</a>
+  </div>
+  {% if my_tasks %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider border-b dark:border-gray-700">
+          <th class="pb-3 pr-4">Task</th>
+          <th class="pb-3 pr-4">Project</th>
+          <th class="pb-3 pr-4">Status</th>
+          <th class="pb-3 pr-4">Due Date</th>
+          <th class="pb-3">Priority</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y dark:divide-gray-700">
+        {% for task in my_tasks %}
+        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+          <td class="py-3 pr-4">
+            <a href="{% url 'task_detail' task.pk %}" class="font-medium text-gray-800 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400">{{ task.title }}</a>
+          </td>
+          <td class="py-3 pr-4">
+            <a href="{% url 'project_detail' task.project.pk %}" class="text-gray-500 dark:text-gray-400 hover:text-purple-600">{{ task.project.name }}</a>
+          </td>
+          <td class="py-3 pr-4">
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium
+              {% if task.status == 'todo' %}bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300
+              {% elif task.status == 'in_progress' %}bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300
+              {% elif task.status == 'review' %}bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300
+              {% else %}bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300{% endif %}">
+              {{ task.get_status_display }}
+            </span>
+          </td>
+          <td class="py-3 pr-4 {% if task.is_overdue %}text-red-600 dark:text-red-400{% else %}text-gray-500 dark:text-gray-400{% endif %}">
+            {% if task.due_date %}{{ task.due_date }}{% if task.is_overdue %} ⚠{% endif %}{% else %}—{% endif %}
+          </td>
+          <td class="py-3">
+            <span class="px-2 py-0.5 rounded-full text-xs font-medium
+              {% if task.priority == 'high' %}bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300
+              {% elif task.priority == 'medium' %}bg-yellow-100 text-yellow-700
+              {% else %}bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400{% endif %}">
+              {{ task.priority|capfirst }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-8">
+    <i class="fas fa-check-circle text-gray-300 dark:text-gray-600 text-4xl mb-3"></i>
+    <p class="text-gray-500 dark:text-gray-400 text-sm">No open tasks assigned to you!</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const ctx = document.getElementById('taskChart').getContext('2d');
+const isDark = document.documentElement.classList.contains('dark');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: ['To Do', 'In Progress', 'In Review', 'Done'],
+    datasets: [{
+      data: [{{ task_status_data.todo }}, {{ task_status_data.in_progress }}, {{ task_status_data.review }}, {{ task_status_data.done }}],
+      backgroundColor: ['#e5e7eb', '#3b82f6', '#f59e0b', '#10b981'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: isDark ? '#9ca3af' : '#6b7280', padding: 16, font: { size: 12 } } },
+    },
+    cutout: '70%',
+  }
+});
+</script>
+{% endblock %}

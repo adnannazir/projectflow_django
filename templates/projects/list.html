@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Projects — ProjectFlow{% endblock %}
+{% block page_title %}Projects{% endblock %}
+
+{% block content %}
+<!-- Filters & Actions -->
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
+  <form method="get" class="flex flex-wrap gap-2 items-center">
+    <input name="q" value="{{ search }}" type="text" placeholder="Search projects..."
+      class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500 w-48"/>
+    <select name="status" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500">
+      <option value="">All Status</option>
+      <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+      <option value="on_hold" {% if status_filter == 'on_hold' %}selected{% endif %}>On Hold</option>
+      <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+      <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+    </select>
+    <select name="priority" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500">
+      <option value="">All Priority</option>
+      <option value="critical" {% if priority_filter == 'critical' %}selected{% endif %}>Critical</option>
+      <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High</option>
+      <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium</option>
+      <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low</option>
+    </select>
+    <button type="submit" class="px-3 py-2 text-sm bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">Filter</button>
+    {% if search or status_filter or priority_filter %}
+    <a href="{% url 'project_list' %}" class="px-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:underline">Clear</a>
+    {% endif %}
+  </form>
+  <a href="{% url 'project_create' %}" class="flex items-center px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors flex-shrink-0">
+    <i class="fas fa-plus mr-2 text-xs"></i> New Project
+  </a>
+</div>
+
+{% if projects %}
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+  {% for project in projects %}
+  <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition-shadow flex flex-col">
+    <div class="p-5 flex-1">
+      <!-- Header -->
+      <div class="flex items-start justify-between mb-3">
+        <div class="flex-1 min-w-0">
+          <a href="{% url 'project_detail' project.pk %}" class="text-base font-semibold text-gray-800 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400 line-clamp-1">{{ project.name }}</a>
+          <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2">{{ project.description|default:"No description." }}</p>
+        </div>
+        <div class="flex-shrink-0 ml-3" x-data="{ open: false }" @click.away="open = false">
+          <button @click="open = !open" class="p-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+            <i class="fas fa-ellipsis-v"></i>
+          </button>
+          <div x-show="open" x-cloak class="absolute right-0 mt-1 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-lg border dark:border-gray-700 z-10">
+            <a href="{% url 'project_edit' project.pk %}" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-t-lg">
+              <i class="fas fa-edit mr-2"></i> Edit
+            </a>
+            <a href="{% url 'project_delete' project.pk %}" class="block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-b-lg">
+              <i class="fas fa-trash mr-2"></i> Delete
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Badges -->
+      <div class="flex flex-wrap gap-1.5 mb-4">
+        <span class="px-2 py-0.5 text-xs rounded-full font-medium
+          {% if project.status == 'active' %}bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300
+          {% elif project.status == 'completed' %}bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300
+          {% elif project.status == 'on_hold' %}bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300
+          {% else %}bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400{% endif %}">
+          {{ project.get_status_display }}
+        </span>
+        <span class="px-2 py-0.5 text-xs rounded-full font-medium
+          {% if project.priority == 'critical' %}bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300
+          {% elif project.priority == 'high' %}bg-orange-100 text-orange-700
+          {% elif project.priority == 'medium' %}bg-yellow-100 text-yellow-700
+          {% else %}bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400{% endif %}">
+          {{ project.priority|capfirst }}
+        </span>
+        {% if project.is_overdue %}
+        <span class="px-2 py-0.5 text-xs rounded-full font-medium bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300">
+          <i class="fas fa-clock mr-1"></i>Overdue
+        </span>
+        {% endif %}
+      </div>
+
+      <!-- Progress -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-1">
+          <span>Progress</span>
+          <span class="font-medium">{{ project.progress }}%</span>
+        </div>
+        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+          <div class="bg-purple-500 h-2 rounded-full progress-bar" style="width: {{ project.progress }}%"></div>
+        </div>
+      </div>
+
+      <!-- Meta -->
+      <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+        <div class="flex items-center space-x-3">
+          <span><i class="fas fa-tasks mr-1"></i>{{ project.tasks.count }} tasks</span>
+          <span><i class="fas fa-users mr-1"></i>{{ project.members.count|add:1 }} members</span>
+        </div>
+        {% if project.due_date %}
+        <span><i class="fas fa-calendar mr-1"></i>{{ project.due_date }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="px-5 py-3 border-t dark:border-gray-700">
+      <a href="{% url 'project_detail' project.pk %}" class="text-sm text-purple-600 dark:text-purple-400 hover:underline font-medium">
+        View Board <i class="fas fa-arrow-right ml-1 text-xs"></i>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-20">
+  <i class="fas fa-folder-open text-gray-300 dark:text-gray-600 text-5xl mb-4"></i>
+  <h3 class="text-lg font-semibold text-gray-600 dark:text-gray-400 mb-2">No projects found</h3>
+  <p class="text-gray-500 dark:text-gray-500 text-sm mb-6">{% if search or status_filter or priority_filter %}Try adjusting your filters.{% else %}Get started by creating your first project.{% endif %}</p>
+  <a href="{% url 'project_create' %}" class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors">
+    <i class="fas fa-plus mr-2"></i> Create Project
+  </a>
+</div>
+{% endif %}
+{% endblock %}
