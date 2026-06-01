@@ -81,9 +81,6 @@ templates/           # All HTML templates (Windmill-style layout)
 
 ![User Profile](screenshots/profile.png)
 
-### Profile Update
-
-![Profile Update](screenshots/profile-edit.png)
 
 ### Application Overview
 
